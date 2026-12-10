@@ -57,7 +57,14 @@ function getToken() {
   if (fromArg) return fromArg;
   if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN;
   try {
-    const out = execSync('printf "protocol=https\\nhost=github.com\\n\\n" | git credential fill', { encoding: 'utf8' });
+    // 注意：不能用 `printf ... | git credential fill`——printf 是 Unix 命令，
+    // 在 cmd.exe（双击 .bat 的环境）里不存在。这里用 execSync 的 input 选项
+    // 直接把内容写进 git 的 stdin，Windows / macOS / Linux 都能用。
+    const out = execSync('git credential fill', {
+      encoding: 'utf8',
+      input: 'protocol=https\nhost=github.com\n\n',
+      env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0' })
+    });
     const m = out.match(/^password=(.*)$/m);
     if (m && m[1]) return m[1];
   } catch (e) { /* 忽略，走下面的报错 */ }
