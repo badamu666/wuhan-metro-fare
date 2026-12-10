@@ -6,15 +6,17 @@
 
 > 本工具非官方，仅作查询辅助；票价以车站现场及官方公告为准。
 
-## 数据来源（全部为官方接口，页面运行时实时请求，不缓存）
+## 数据来源
 
-| 用途 | 接口 | 实测 |
+| 用途 | 来源 | 方式 |
 |---|---|---|
-| 线路列表（含官方线路色） | `GET https://www.wuhanrt.com/helios/api/rest/metroLine/queryAllList` | 13 条线路 |
-| 站点列表 | `GET https://www.wuhanrt.com/helios/api/rest/metroSite/queryAllList` | 351 条站点记录、13 条线路、49 个同名换乘站 |
-| 票价 / 路径 | `POST https://advh5.whrtmpay.com/lmap/route`<br>body `{startStationName, endStationName, jsVersion: 3}` | 返回多方案：`amount` 票价、`duration` 分钟、`mileage` 千米、`typename` 方案类型、`segmentBoList[]` 分段 |
+| 线路（含官方线路色）、站点 | 官方接口 `wuhanrt.com/helios/api/rest/metroLine/queryAllList`、`.../metroSite/queryAllList` | **页面内嵌快照**（2026-12-10，13 条线、351 个站点） |
+| 票价 / 路径 | 官方接口 `POST https://advh5.whrtmpay.com/lmap/route`<br>body `{startStationName, endStationName, jsVersion: 3}` | **运行时实时请求**，返回多方案：`amount` 票价、`duration` 分钟、`mileage` 千米、`typename` 方案类型、`segmentBoList[]` 分段 |
 
-三个接口均已实测**回显请求 Origin**（`Access-Control-Allow-Origin: https://badamu666.github.io`），票价接口的 OPTIONS 预检也放行 `content-type`，因此静态页可从 GitHub Pages 直接跨域调用，**无需任何反代**。
+**为什么线路/站点要内嵌而不是实时拉？** 官方两个列表接口返回的 `Access-Control-Allow-Origin` 是
+`"https://badamu666.github.io, https://www.wuhanrt.com, https://www.wuhanrt.com"`——**多值逗号分隔**，
+而 CORS 规范只允许一个 origin 或 `*`，浏览器会直接拒绝该响应（node/curl 不校验所以看不出来）。
+票价接口返回的是单一 origin（`https://badamu666.github.io`），预检也放行 `content-type`，所以浏览器可正常跨域调用。
 
 ## 功能
 
@@ -35,11 +37,37 @@
 
 实测结论：同一对车站的**所有方案票价相同**，票价由两站间**最短里程**决定，与实际乘坐路径无关。已用 3 组样本交叉验算（15.04 km→5 元、34.82 km→8 元、46.74 km→9 元），规则计算值与接口 `amount` 全部一致。
 
+## 同步边界（官方改了会怎样）
+
+| 内容 | 是否实时 | 说明 |
+|---|---|---|
+| **票价金额** | ✅ 实时 | 每次查询现算（实测 190ms 返回，响应头无 `cf-cache-status`/`age`/`cache-control`）→ **官方调价后页面自动跟着变** |
+| 耗时 / 里程 / 换乘方案 / 途经站 / 开往方向 | ✅ 实时 | 全部来自 `lmap/route` 接口返回 |
+| **线路列表 / 站点列表 / 线路颜色** | ❌ 快照 | 内嵌 2026-12-10 快照；官方开新线、延伸、改名后**不会自动更新** |
+| **计价标准表格 + 「按规则验算」** | ❌ 硬编码 | 官方《票务规定》文章接口同样是多值 ACAO，浏览器拉不到 |
+
+官方改动后的具体表现（均已实测）：
+
+- **官方调价** → 页面票价自动是新的；但「按规则验算」会显示 `✗ 不一致（请以官方为准）`——这是诚实信号，票价本身始终取接口值，不会给错数。
+- **官方开通新线 / 新站** → 下拉里没有，**查不了**，需刷新快照。
+- **官方给站改名** → 快照里的旧站名传给接口，接口返回 `rtCode=9999 / rtMessage=未找到规划路径`（无 `buslist`），页面明确显示「未查到可行方案」+ 这两个码，**不会静默出假结果**。
+
+## 刷新快照（一条命令）
+
+```bash
+node outputs/wm-fare/refresh-snapshot.js          # 抓取 → 比对 → 有变化才发布
+node outputs/wm-fare/refresh-snapshot.js --check  # 只比对不发布（先看有没有变化）
+node outputs/wm-fare/refresh-snapshot.js --force  # 无论是否变化都发布
+```
+
+脚本会：① 抓官方线路/站点接口 → ② 与线上现有快照逐字段比对 → ③ 有变化才改写 `index.html` 里的快照块并用 Contents API 发布 → ④ 等 Pages 构建完成并回读线上快照日期确认生效。无变化时直接跳过，不会产生空提交。
+
 ## 已知限制
 
-- 完全依赖官方接口：接口变更、限流或关闭 CORS 时页面会失效（页面会给出明确报错而非静默失败）
+- **票价完全依赖官方接口**：接口变更、限流或关闭 CORS 时查询会失败（页面会给出明确报错，不会静默返回假数据）
+- 站点/线路为内嵌快照，新线开通或改名后需按上面命令刷新
 - 官方页面 `metro-operation.html` 的「线路里程」显示为固定值 `64.519`，本工具显示接口返回的真实 `mileage`
-- 站点数据来自官方线路/站点接口，不含在建线路与未开通站点
+- 快照不含在建线路与未开通站点
 
 ## 部署说明
 
