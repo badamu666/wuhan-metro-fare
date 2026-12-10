@@ -1,0 +1,67 @@
+name: Diagnose runner connectivity
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: DNS
+        run: |
+          echo "--- getent hosts ---"; getent hosts www.wuhanrt.com || echo "getent FAILED"
+          echo "--- nslookup ---"; (nslookup www.wuhanrt.com 2>&1 | tail -8) || echo "nslookup unavailable"
+          echo "--- /etc/resolv.conf ---"; cat /etc/resolv.conf
+
+      - name: curl
+        run: |
+          echo "--- curl 默认 ---"
+          curl -sS -m 20 -o /dev/null -w "http=%{http_code} ip=%{remote_ip} t=%{time_total}s\n" \
+            https://www.wuhanrt.com/helios/api/rest/metroLine/queryAllList || echo "curl FAILED rc=$?"
+          echo "--- curl -v（只看握手与前几个头）---"
+          curl -sS -m 20 -v -o /dev/null https://www.wuhanrt.com/helios/api/rest/metroLine/queryAllList 2>&1 | head -40 || true
+
+      - name: openssl
+        run: |
+          echo "--- openssl s_client ---"
+          (timeout 20 openssl s_client -connect www.wuhanrt.com:443 -servername www.wuhanrt.com </dev/null 2>&1 | head -30) || echo "openssl FAILED"
+          echo "--- 证书链 ---"
+          (timeout 20 openssl s_client -connect www.wuhanrt.com:443 -servername www.wuhanrt.com </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates) || echo "取证书失败"
+
+      - name: node fetch
+        run: |
+          node -v
+          node -e '
+          (async () => {
+            try {
+              const r = await fetch("https://www.wuhanrt.com/helios/api/rest/metroLine/queryAllList");
+              const t = await r.text();
+              console.log("node fetch OK http=" + r.status + " bytes=" + t.length);
+            } catch (e) {
+              console.log("node fetch FAILED: " + e.message);
+              console.log("  name=" + e.name);
+              if (e.cause) console.log("  cause=" + (e.cause.code || e.cause.message || e.cause));
+              if (e.cause && e.cause.stack) console.log(e.cause.stack.split("\n").slice(0,6).join("\n"));
+            }
+          })();
+          '
+
+      - name: node fetch with relaxed TLS (diagnostic only)
+        env:
+          NODE_TLS_REJECT_UNAUTHORIZED: '0'
+        run: |
+          node -e '
+          (async () => {
+            try {
+              const r = await fetch("https://www.wuhanrt.com/helios/api/rest/metroLine/queryAllList");
+              const t = await r.text();
+              console.log("relaxed TLS fetch OK http=" + r.status + " bytes=" + t.length);
+            } catch (e) {
+              console.log("relaxed TLS fetch FAILED: " + e.message + (e.cause ? " cause=" + (e.cause.code || e.cause.message) : ""));
+            }
+          })();
+          '
