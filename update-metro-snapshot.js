@@ -95,6 +95,33 @@ function ask(q) {
   });
 }
 
+// 抓 JSON：node fetch 优先；失败则依次退回 curl（不同 TLS 栈 / 强制 IPv4 / 放宽加密套件）。
+// 云端 runner 上 node 的 undici 可能因 TLS 或 IPv6 问题失败，curl 往往能过。
+async function fetchJson(url) {
+  const errors = [];
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } catch (e) { errors.push('fetch: ' + e.message); }
+
+  const variants = [
+    ['curl 默认', ['-sS', '-m', '25']],
+    ['curl IPv4', ['-sS', '-m', '25', '-4']],
+    ['curl 宽松TLS', ['-sS', '-m', '25', '-4', '--tlsv1.2', '--ciphers', 'DEFAULT@SECLEVEL=1']]
+  ];
+  for (const [label, args] of variants) {
+    try {
+      const out = execSync('curl ' + args.concat([url]).map((a) => JSON.stringify(a)).join(' '),
+        { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      const j = JSON.parse(out);
+      console.log('  （node fetch 失败，已改用 ' + label + ' 成功）');
+      return j;
+    } catch (e) { errors.push(label + ': ' + String(e.message).split('\n')[0].slice(0, 90)); }
+  }
+  throw new Error('所有方式都失败 → ' + errors.join(' | '));
+}
+
 // ---------------- 主流程 ----------------
 (async () => {
   console.log('=== 武汉地铁票价查询页 · 快照刷新 ===');
@@ -104,13 +131,12 @@ function ask(q) {
   console.log('\n[1/5] 抓取官方线路 / 站点接口…');
   let lines, stations;
   try {
-    const [lr, sr] = await Promise.all([fetch(LINES_API), fetch(STATIONS_API)]);
-    if (!lr.ok) throw new Error('线路接口 HTTP ' + lr.status);
-    if (!sr.ok) throw new Error('站点接口 HTTP ' + sr.status);
-    lines = (await lr.json()).data || [];
-    stations = (await sr.json()).data || [];
+    const [lj, sj] = await Promise.all([fetchJson(LINES_API), fetchJson(STATIONS_API)]);
+    lines = lj.data || [];
+    stations = sj.data || [];
   } catch (e) {
-    console.error('  抓取失败：' + e.message + '（官方接口可能临时不可用，稍后重试）');
+    console.error('  抓取失败：' + e.message);
+    console.error('  （官方接口临时不可用或本机/runner 网络受限，稍后重试）');
     process.exit(1);
   }
 
