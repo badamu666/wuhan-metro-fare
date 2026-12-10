@@ -96,7 +96,7 @@
   <h1>🚇 武汉地铁票价查询</h1>
   <p class="subtitle">
     选起点站和终点站，实时调用武汉地铁官方接口返回票价、耗时与换乘方案。<br>
-    数据来源：<code>wuhanrt.com</code>（线路/站点）+ <code>advh5.whrtmpay.com/lmap/route</code>（票价/路径）。<b>本工具非官方，仅作查询辅助。</b>
+    票价与路径<b>实时</b>调用官方接口 <code>advh5.whrtmpay.com/lmap/route</code>；线路与站点使用 2026-12-10 快照（官方列表接口的 CORS 响应头不合规，浏览器无法跨域读取）。<b>本工具非官方，仅作查询辅助。</b>
   </p>
 
   <div class="panel">
@@ -167,13 +167,14 @@
   </div>
 
   <div class="foot">
-    线路 / 站点 / 票价数据均实时取自武汉地铁官方接口，本页不存储任何数据、不做缓存。<br>
+    票价 / 路径实时取自官方接口；线路 / 站点为页面内嵌快照（2026-12-10，13 条线、351 个站点），新线开通后需重新生成快照。<br>
     官方页面 <a href="https://www.wuhanrt.com/metro-operation.html" target="_blank" rel="noopener">metro-operation.html</a> 的「线路里程」显示为固定值 64.519，本工具显示的是接口返回的真实里程（mileage）。<br>
     票价以车站现场及官方公告为准，本工具仅供参考。
   </div>
 
 </div>
 
+<script id="snapshot">window.SNAPSHOT = {"snapshot":"2026-12-10","lines":[{"lineName":"1号线","lineColor":"#3d84c6"},{"lineName":"2号线","lineColor":"#eb7caf"},{"lineName":"3号线","lineColor":"#d9b966"},{"lineName":"4号线","lineColor":"#8ec720"},{"lineName":"5号线","lineColor":"#E63F00"},{"lineName":"6号线","lineColor":"#008536"},{"lineName":"7号线","lineColor":"#eb7900"},{"lineName":"8号线","lineColor":"#98acab"},{"lineName":"11号线","lineColor":"#f2cf01"},{"lineName":"12号线","lineColor":"#1597DD"},{"lineName":"16号线","lineColor":"#CC0256"},{"lineName":"19号线","lineColor":"#00AD8E"},{"lineName":"21号线（阳逻线）","lineColor":"#cf0192"}],"byLine":{"1号线":["径河","三店","码头潭公园","东吴大道","五环大道","额头湾","竹叶海","舵落口","古田一路","古田二路","古田三路","古田四路","汉西一路","宗关","太平洋","硚口路","崇仁路","利济北路","友谊路","循礼门","大智路","三阳路","黄浦路","头道街","二七路","徐州新村","丹水池","新荣","堤角","滕子岗","滠口新城","汉口北"],"2号线":["天河机场","航空总部","宋家岗","巨龙大道","盘龙城","宏图大道","常青城","金银潭","常青花园","长港路","汉口火车站","范湖","王家墩东","青年路","中山公园","循礼门","江汉路","积玉桥","螃蟹岬","小龟山","洪山广场","中南路","宝通寺","街道口","广埠屯","虎泉","杨家湾","光谷广场","珞雄路","华中科技大学","光谷大道","佳园路","武汉东站","黄龙山路","金融港北","秀湖","藏龙东街","佛祖岭"],"3号线":["沌阳大道","东风公司","体育中心","三角湖","汉阳客运站","四新大道","陶家岭","龙阳村","王家湾","宗关","双墩","武汉商务区","云飞路","范湖","菱角湖","香港路","惠济二路","赵家条","罗家庄","二七小路","兴业路","后湖大道","市民之家","宏图大道"],"4号线":["柏林","新庙村","临嶂大道","蔡甸广场","凤凰路","新农","知音","集贤","新天","黄金口","孟家铺","永安堂","玉龙路","王家湾","十里铺","七里庙","五里墩","汉阳火车站","钟家村","拦江路","复兴路","首义路","武昌火车站","梅苑小区","中南路","洪山广场","楚河汉街","青鱼嘴","东亭","岳家嘴","铁机路","罗家港","园林路","仁和路","工业四路","杨春湖","武汉火车站"],"8号线":["金潭路","宏图大道","塔子湖","中一路","竹叶山","赵家条","黄浦路","徐家棚","徐东","汪家墩","岳家嘴","梨园","省博湖北日报","中南医院","水果湖","洪山路","小洪山","街道口","马房山","文治街","文昌路","省农科院","马湖","野芷湖","黄家湖地铁小镇","军运村"],"16号线":["国博中心南","老关村","南太子湖","沌口","小军山","枫林","大军山","桂子湖","马影河","协子河","湾湖","周家河","纱帽","通航机场"],"21号线（阳逻线）":["中一路","新春","后湖大道","百步亭花园路","新荣","幸福湾","朱家河","谌家矶","青龙","高车","武湖","沙口","军民村","武生院","阳逻","阳逻开发区","施岗","金台"],"12号线":["楚祥大道","省农科院南","光霞","市农科院","夹套河","国博中心南","国博新城","四新南路","四新中路","芳草路","港口村","墨水湖公园","十里铺","汉钢","汉西路南","双墩","汉西路北","华安里","汉口站北广场","石桥","中一路","后湖四路","兴业路","百步亭","丹水池","科普公园","钢都花园","园林路","团结大道","汪家墩","秦园中路","公正路","何家垅","十五中","武昌站东广场","瑞安街东","富安街"],"7号线":["黄陂广场","百泰路","青仔村（轨道产业基地）","横店","裕福路","天阳大道","腾龙大道","巨龙大道","汤云海路","马池","园博园北","园博园","常码头","武汉商务区","王家墩东","取水楼","香港路","三阳路","徐家棚","湖北大学","新河街","螃蟹岬","小东门","武昌火车站","瑞安街","建安街","湖工大","板桥","野芷湖","新路村","大花岭","江夏客厅","谭鑫培公园","北华街","纸坊大街","青龙山地铁小镇"],"6号线":["新城十一路","码头潭公园","五环体育中心","二雅路","海口三路","金银湖公园","金银湖","园博园北","轻工大学","常青花园","杨汊湖","石桥","唐家墩","三眼桥","香港路","苗栗路","大智路","江汉路","六渡桥","汉正街","武胜路","琴台","钟家村","马鹦路","建港","前进村","国博中心北","国博中心南","老关村","江城大道","车城东路","东风公司"],"5号线":["红霞","黄家湖（武科大）","中医药大学","白沙六路","光霞","张家湾","烽火村","八铺街","复兴路","彭刘杨","司门口黄鹤楼","昙华林武胜门","积玉桥","三层楼","三角路","徐家棚","杨园铁四院","余家头","科普公园","建设二路","和平公园","红钢城","青宜居","工人村","武钢","厂前","武汉站东广场"],"11号线":["江安路","紫阳湖","武昌站东广场","丁字桥","马房山","虎泉","武汉体育学院","光谷广场","关山大道","武汉东站","湖口","光谷同济医院","光谷生物园","光谷四路","光谷五路","光谷六路","豹澥","光谷七路","长岭山","未来一路","未来三路","左岭","葛店南站"],"19号线":["武汉站西广场","武东","鼓架山","花山新城","花山河","光谷五路","新月溪公园"]}};</script>
 <script>
 (function () {
   'use strict';
@@ -181,8 +182,6 @@
   const $ = (id) => document.getElementById(id);
 
   const API = {
-    lines: 'https://www.wuhanrt.com/helios/api/rest/metroLine/queryAllList',
-    stations: 'https://www.wuhanrt.com/helios/api/rest/metroSite/queryAllList',
     route: 'https://advh5.whrtmpay.com/lmap/route'
   };
 
@@ -245,47 +244,28 @@
     return fare;
   }
 
-  /* ---------- 加载线路与站点 ---------- */
-  async function loadData() {
-    setStatus('loading', '正在加载线路与站点数据…');
+  /* ---------- 加载线路与站点（内嵌快照） ----------
+     官方列表接口的 Access-Control-Allow-Origin 返回多值逗号分隔，
+     不符合 CORS 规范，浏览器会拒绝响应，因此改为页面内嵌快照。 */
+  function loadData() {
     try {
-      const [lr, sr] = await Promise.all([
-        fetch(API.lines, { headers: { 'Accept': 'application/json' } }),
-        fetch(API.stations, { headers: { 'Accept': 'application/json' } })
-      ]);
-      if (!lr.ok) throw new Error('线路接口 HTTP ' + lr.status);
-      if (!sr.ok) throw new Error('站点接口 HTTP ' + sr.status);
+      const snap = window.SNAPSHOT;
+      if (!snap || !Array.isArray(snap.lines) || !snap.byLine) throw new Error('页面内嵌站点数据缺失');
 
-      const lj = await lr.json();
-      const sj = await sr.json();
-
-      const lines = Array.isArray(lj.data) ? lj.data : [];
-      const stations = Array.isArray(sj.data) ? sj.data : [];
-      if (!lines.length || !stations.length) throw new Error('接口返回空数据');
-
-      state.lines = lines;
-      state.stations = stations;
-      state.byLine = {};
+      state.lines = snap.lines;
+      state.byLine = snap.byLine;
       state.colorByLine = {};
-      lines.forEach((l) => { state.colorByLine[l.lineName] = l.lineColor || '#64748b'; });
-      stations.forEach((s) => {
-        if (!state.byLine[s.lineName]) state.byLine[s.lineName] = [];
-        state.byLine[s.lineName].push(s.siteName);
-      });
-      // 去重（同一线路内同名站只保留一个）
-      Object.keys(state.byLine).forEach((k) => {
-        state.byLine[k] = [...new Set(state.byLine[k])];
-      });
+      snap.lines.forEach((l) => { state.colorByLine[l.lineName] = l.lineColor || '#64748b'; });
 
+      const stationCount = Object.keys(state.byLine).reduce((a, k) => a + state.byLine[k].length, 0);
       fillLineSelects();
       state.ready = true;
       $('queryBtn').disabled = false;
-      $('dataCount').textContent = lines.length + ' 条线路 · ' + stations.length + ' 条站点记录';
+      $('dataCount').textContent = snap.lines.length + ' 条线路 · ' + stationCount + ' 个站点（快照 ' + snap.snapshot + '）';
       setStatus('success', '数据就绪：选起点和终点后点「查询票价」');
     } catch (err) {
       setStatus('error', '数据加载失败');
-      showError('线路/站点数据加载失败', (err && err.message) || String(err) +
-        '。可能是官方接口变更或网络不通，稍后刷新重试。');
+      showError('线路/站点数据加载失败', (err && err.message) || String(err));
       ['startLine', 'endLine'].forEach((id) => { $(id).innerHTML = '<option value="">加载失败</option>'; });
     }
   }
