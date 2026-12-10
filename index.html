@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>武汉地铁票价查询</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --border: #334155; --text: #e2e8f0;
+    --muted: #94a3b8; --accent: #38bdf8; --accent-hover: #0ea5e9;
+    --success: #4ade80; --error: #f87171; --warn: #fbbf24;
+    --mono: 'SF Mono', 'Fira Code', Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    display: flex; justify-content: center; padding: 2rem 1rem;
+  }
+  .container { width: 100%; max-width: 900px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.25rem; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem; line-height: 1.6; }
+  .subtitle code { font-family: var(--mono); color: var(--accent); font-size: 0.82rem; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.1rem; }
+  .field { margin-bottom: 0.9rem; }
+  label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 0.35rem; }
+  select, input {
+    width: 100%; padding: 0.6rem 0.75rem; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; outline: none;
+    transition: border-color 0.2s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  select:disabled { opacity: 0.5; }
+  .station-row { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 0.6rem; }
+  @media (max-width: 640px) { .station-row { grid-template-columns: 1fr; } }
+  .row { display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: center; margin-top: 0.4rem; }
+  button {
+    padding: 0.65rem 1.3rem; border: none; border-radius: 8px; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: background 0.2s, opacity 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--accent); border: 1px solid var(--border); padding: 0.55rem 0.9rem; font-size: 0.82rem; }
+  .btn-ghost:hover { border-color: var(--accent); }
+  .status { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; margin-top: 0.9rem; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot.idle { background: var(--muted); }
+  .dot.loading { background: var(--warn); animation: pulse 1s infinite; }
+  .dot.success { background: var(--success); }
+  .dot.error { background: var(--error); }
+  @keyframes pulse { 50% { opacity: 0.3; } }
+
+  .plan { border: 1px solid var(--border); border-radius: 10px; padding: 1rem; margin-bottom: 0.8rem; background: var(--bg); }
+  .plan-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
+  .tag { font-size: 0.72rem; padding: 0.2rem 0.55rem; border-radius: 999px; background: rgba(56,189,248,0.14); color: var(--accent); font-weight: 600; }
+  .tag.alt { background: rgba(148,163,184,0.15); color: var(--muted); }
+  .price { font-size: 1.5rem; font-weight: 700; color: var(--success); font-family: var(--mono); }
+  .price small { font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-left: 0.15rem; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.5rem; margin-bottom: 0.9rem; }
+  .meta-cell { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem; }
+  .meta-label { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .meta-value { font-size: 0.85rem; font-family: var(--mono); margin-top: 0.12rem; }
+  .seg { border-left: 3px solid var(--border); padding: 0.55rem 0 0.55rem 0.8rem; margin-bottom: 0.55rem; }
+  .seg-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.84rem; }
+  .line-badge { font-size: 0.74rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px; color: #fff; }
+  .dir { color: var(--muted); font-size: 0.76rem; }
+  .seg-route { font-size: 0.82rem; margin-top: 0.3rem; color: var(--text); }
+  .seg-route .arrow { color: var(--muted); margin: 0 0.3rem; }
+  .pass { font-size: 0.76rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.6; word-break: break-all; }
+  .transfer { font-size: 0.76rem; color: var(--warn); margin: 0.35rem 0 0.35rem 0.8rem; }
+  .transfer.virtual { color: var(--error); }
+  .verify { font-size: 0.76rem; color: var(--muted); margin-top: 0.2rem; }
+  .verify .ok { color: var(--success); }
+  .verify .bad { color: var(--error); }
+
+  .error-box { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); border-radius: 8px; padding: 0.9rem; font-size: 0.82rem; color: var(--error); line-height: 1.6; word-break: break-word; }
+  details { margin-top: 0.8rem; }
+  summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); user-select: none; }
+  summary:hover { color: var(--accent); }
+  pre { margin-top: 0.5rem; padding: 0.8rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; font-size: 0.72rem; font-family: var(--mono); overflow-x: auto; white-space: pre-wrap; word-break: break-word; color: var(--muted); max-height: 280px; overflow-y: auto; }
+  .rules { font-size: 0.8rem; color: var(--muted); line-height: 1.8; }
+  .rules b { color: var(--text); }
+  .rules table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.78rem; }
+  .rules th, .rules td { border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; }
+  .rules th { color: var(--text); background: rgba(51,65,85,0.5); }
+  .foot { font-size: 0.74rem; color: #64748b; line-height: 1.7; margin-top: 1rem; }
+  .foot a { color: var(--accent); text-decoration: none; }
+  .hidden { display: none; }
+  .count { font-size: 0.75rem; color: var(--muted); font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>🚇 武汉地铁票价查询</h1>
+  <p class="subtitle">
+    选起点站和终点站，实时调用武汉地铁官方接口返回票价、耗时与换乘方案。<br>
+    数据来源：<code>wuhanrt.com</code>（线路/站点）+ <code>advh5.whrtmpay.com/lmap/route</code>（票价/路径）。<b>本工具非官方，仅作查询辅助。</b>
+  </p>
+
+  <div class="panel">
+    <div class="field">
+      <label>起点站</label>
+      <div class="station-row">
+        <select id="startLine"><option value="">加载线路中…</option></select>
+        <select id="startStation" disabled><option value="">先选线路</option></select>
+        <input id="startSearch" type="text" placeholder="搜索站名（跨线路）" spellcheck="false">
+      </div>
+    </div>
+    <div class="field">
+      <label>终点站</label>
+      <div class="station-row">
+        <select id="endLine"><option value="">加载线路中…</option></select>
+        <select id="endStation" disabled><option value="">先选线路</option></select>
+        <input id="endSearch" type="text" placeholder="搜索站名（跨线路）" spellcheck="false">
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn-primary" id="queryBtn" disabled>查询票价</button>
+      <button class="btn-ghost" id="swapBtn">⇅ 交换起终点</button>
+      <button class="btn-ghost" id="clearBtn">清空结果</button>
+      <span class="count" id="dataCount"></span>
+    </div>
+    <div class="status">
+      <span class="dot idle" id="statusDot"></span>
+      <span id="statusText" style="color:var(--muted);">正在加载线路与站点数据…</span>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="resultPanel">
+    <div id="resultHead" style="margin-bottom:0.9rem;font-size:0.9rem;"></div>
+    <div id="planList"></div>
+    <details>
+      <summary>查看接口原始响应</summary>
+      <pre id="rawResponse"></pre>
+    </details>
+  </div>
+
+  <div class="panel hidden" id="errorPanel">
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <div class="panel">
+    <details open>
+      <summary>官方计价标准（引自武汉地铁官网《票务规定》）</summary>
+      <div class="rules">
+        <b>计价方式：</b>按里程分段计价。<br>
+        <b>计价标准：</b>4公里以内（含4公里）2元；4~12公里（含12公里），1元/4公里；12~24公里（含24公里），1元/6公里；24~40公里（含40公里），1元/8公里；40~50公里（含50公里），1元/10公里；50公里以上，1元/20公里。<br>
+        <b>乘车限时：</b>每次进闸到出闸限 240 分钟。
+        <table>
+          <thead><tr><th>里程区间</th><th>计费</th><th>区间上限累计票价</th></tr></thead>
+          <tbody>
+            <tr><td>0 ~ 4 km</td><td>2 元</td><td>2 元</td></tr>
+            <tr><td>4 ~ 12 km</td><td>1 元 / 4 km</td><td>4 元</td></tr>
+            <tr><td>12 ~ 24 km</td><td>1 元 / 6 km</td><td>6 元</td></tr>
+            <tr><td>24 ~ 40 km</td><td>1 元 / 8 km</td><td>8 元</td></tr>
+            <tr><td>40 ~ 50 km</td><td>1 元 / 10 km</td><td>9 元</td></tr>
+            <tr><td>50 km 以上</td><td>1 元 / 20 km</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:0.6rem;">
+          每个方案卡片里的「按规则验算」= 用上表规则对<b>两站间最短里程</b>独立计算的结果，用来和官方接口返回的票价交叉核对（实测两者一致）。
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="foot">
+    线路 / 站点 / 票价数据均实时取自武汉地铁官方接口，本页不存储任何数据、不做缓存。<br>
+    官方页面 <a href="https://www.wuhanrt.com/metro-operation.html" target="_blank" rel="noopener">metro-operation.html</a> 的「线路里程」显示为固定值 64.519，本工具显示的是接口返回的真实里程（mileage）。<br>
+    票价以车站现场及官方公告为准，本工具仅供参考。
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  const API = {
+    lines: 'https://www.wuhanrt.com/helios/api/rest/metroLine/queryAllList',
+    stations: 'https://www.wuhanrt.com/helios/api/rest/metroSite/queryAllList',
+    route: 'https://advh5.whrtmpay.com/lmap/route'
+  };
+
+  // 官方页面里的线路代码 → 线路名
+  const LINE_BY_CODE = {
+    '01': '1号线', '02': '2号线', '03': '3号线', '04': '4号线', '05': '5号线',
+    '06': '6号线', '07': '7号线', '08': '8号线', '11': '11号线', '12': '12号线',
+    '16': '16号线', '19': '19号线', '21': '21号线（阳逻线）'
+  };
+
+  // 官方页面里的方向代码 → 起讫站
+  const DIR_BY_CODE = {
+    '01': { '01': '汉口北-径河', '02': '径河-汉口北' },
+    '02': { '01': '佛祖岭-天河机场', '02': '天河机场-佛祖岭' },
+    '03': { '01': '宏图大道-沌阳大道', '02': '沌阳大道-宏图大道' },
+    '04': { '01': '武汉火车站-柏林', '02': '柏林-武汉火车站' },
+    '05': { '01': '武汉站东广场-红霞', '02': '红霞-武汉站东广场' },
+    '06': { '01': '东风公司-新城十一路', '02': '新城十一路-东风公司' },
+    '07': { '01': '青龙山地铁小镇-黄陂广场', '02': '黄陂广场-青龙山地铁小镇' },
+    '08': { '01': '军运村-金潭路', '02': '金潭路-军运村' },
+    '11': { '01': '葛店南-江安路', '02': '江安路-葛店南' },
+    '12': { '01': '墨水湖公园-钢都花园', '02': '钢都花园-墨水湖公园' },
+    '16': { '01': '通航机场-国博中心南', '02': '国博中心南-通航机场' },
+    '19': { '01': '新月溪公园-武汉站西广场', '02': '武汉站西广场-新月溪公园' },
+    '21': { '01': '金台-后湖大道', '02': '后湖大道-金台' }
+  };
+
+  const state = { lines: [], stations: [], byLine: {}, colorByLine: {}, ready: false };
+
+  /* ---------- 工具 ---------- */
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function setStatus(type, text) {
+    $('statusDot').className = 'dot ' + type;
+    $('statusText').textContent = text;
+    $('statusText').style.color = type === 'success' ? 'var(--success)'
+      : type === 'error' ? 'var(--error)'
+      : type === 'loading' ? 'var(--warn)' : 'var(--muted)';
+  }
+
+  function showError(title, detail) {
+    $('errorBox').innerHTML = '<strong>❌ ' + escapeHtml(title) + '</strong>' +
+      (detail ? '<div style="margin-top:0.4rem;color:var(--muted);">' + escapeHtml(detail) + '</div>' : '');
+    $('errorPanel').classList.remove('hidden');
+  }
+
+  // 官方分段计价规则（用于交叉验算）
+  function fareByRule(km) {
+    if (!(km > 0)) return null;
+    if (km <= 4) return 2;
+    let fare = 2;
+    const brackets = [[4, 12, 4], [12, 24, 6], [24, 40, 8], [40, 50, 10], [50, Infinity, 20]];
+    for (const [from, to, per] of brackets) {
+      if (km > from) fare += Math.ceil((Math.min(km, to) - from) / per);
+    }
+    return fare;
+  }
+
+  /* ---------- 加载线路与站点 ---------- */
+  async function loadData() {
+    setStatus('loading', '正在加载线路与站点数据…');
+    try {
+      const [lr, sr] = await Promise.all([
+        fetch(API.lines, { headers: { 'Accept': 'application/json' } }),
+        fetch(API.stations, { headers: { 'Accept': 'application/json' } })
+      ]);
+      if (!lr.ok) throw new Error('线路接口 HTTP ' + lr.status);
+      if (!sr.ok) throw new Error('站点接口 HTTP ' + sr.status);
+
+      const lj = await lr.json();
+      const sj = await sr.json();
+
+      const lines = Array.isArray(lj.data) ? lj.data : [];
+      const stations = Array.isArray(sj.data) ? sj.data : [];
+      if (!lines.length || !stations.length) throw new Error('接口返回空数据');
+
+      state.lines = lines;
+      state.stations = stations;
+      state.byLine = {};
+      state.colorByLine = {};
+      lines.forEach((l) => { state.colorByLine[l.lineName] = l.lineColor || '#64748b'; });
+      stations.forEach((s) => {
+        if (!state.byLine[s.lineName]) state.byLine[s.lineName] = [];
+        state.byLine[s.lineName].push(s.siteName);
+      });
+      // 去重（同一线路内同名站只保留一个）
+      Object.keys(state.byLine).forEach((k) => {
+        state.byLine[k] = [...new Set(state.byLine[k])];
+      });
+
+      fillLineSelects();
+      state.ready = true;
+      $('queryBtn').disabled = false;
+      $('dataCount').textContent = lines.length + ' 条线路 · ' + stations.length + ' 条站点记录';
+      setStatus('success', '数据就绪：选起点和终点后点「查询票价」');
+    } catch (err) {
+      setStatus('error', '数据加载失败');
+      showError('线路/站点数据加载失败', (err && err.message) || String(err) +
+        '。可能是官方接口变更或网络不通，稍后刷新重试。');
+      ['startLine', 'endLine'].forEach((id) => { $(id).innerHTML = '<option value="">加载失败</option>'; });
+    }
+  }
+
+  function fillLineSelects() {
+    ['startLine', 'endLine'].forEach((id) => {
+      const sel = $(id);
+      sel.innerHTML = '<option value="">— 选择线路 —</option>' +
+        state.lines.map((l) => '<option value="' + escapeHtml(l.lineName) + '">' +
+          escapeHtml(l.lineName) + '（' + (state.byLine[l.lineName] || []).length + ' 站）</option>').join('');
+    });
+  }
+
+  function fillStationSelect(which, lineName, keyword) {
+    const sel = $(which + 'Station');
+    const kw = (keyword || '').trim();
+    let options = [];
+
+    if (kw) {
+      // 跨线路搜索
+      Object.keys(state.byLine).forEach((ln) => {
+        state.byLine[ln].forEach((name) => {
+          if (name.includes(kw)) options.push({ name, line: ln });
+        });
+      });
+    } else if (lineName) {
+      options = (state.byLine[lineName] || []).map((name) => ({ name, line: lineName }));
+    }
+
+    if (!options.length) {
+      sel.innerHTML = '<option value="">' + (kw ? '无匹配站点' : (lineName ? '该线路无站点' : '先选线路')) + '</option>';
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    sel.innerHTML = '<option value="">— 选择站点 —</option>' +
+      options.map((o) => '<option value="' + escapeHtml(o.name) + '">' +
+        escapeHtml(o.name) + (kw ? '（' + escapeHtml(o.line) + '）' : '') + '</option>').join('');
+  }
+
+  /* ---------- 查询 ---------- */
+  async function query() {
+    const from = $('startStation').value;
+    const to = $('endStation').value;
+    $('errorPanel').classList.add('hidden');
+    $('resultPanel').classList.add('hidden');
+
+    if (!from || !to) { setStatus('error', '请先选择起点站和终点站'); return; }
+    if (from === to) { setStatus('error', '起点和终点相同'); return; }
+
+    $('queryBtn').disabled = true;
+    setStatus('loading', '正在查询 ' + from + ' → ' + to + ' …');
+    const t0 = performance.now();
+
+    try {
+      const resp = await fetch(API.route, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ startStationName: from, endStationName: to, jsVersion: 3 })
+      });
+      const text = await resp.text();
+      const elapsed = Math.round(performance.now() - t0);
+
+      if (!resp.ok) {
+        setStatus('error', '接口返回 HTTP ' + resp.status);
+        showError('HTTP ' + resp.status, text.slice(0, 500));
+        return;
+      }
+
+      let data;
+      try { data = JSON.parse(text); } catch (e) {
+        setStatus('error', '响应不是合法 JSON');
+        showError('JSON 解析失败', text.slice(0, 500));
+        return;
+      }
+
+      const list = (data && data.rtData && Array.isArray(data.rtData.buslist)) ? data.rtData.buslist : [];
+      if (!list.length) {
+        setStatus('error', '未查到方案');
+        showError('未查到可行方案', 'rtCode=' + (data && data.rtCode) + ' / ' + (data && data.rtMessage || ''));
+        return;
+      }
+
+      renderPlans(from, to, list, elapsed, data);
+      setStatus('success', '查询成功 · ' + list.length + ' 个方案 · ' + elapsed + 'ms');
+    } catch (err) {
+      setStatus('error', '网络或跨域错误');
+      showError('请求失败', (err && err.message) || String(err) +
+        '。若为跨域问题，说明官方接口的 CORS 策略已变更。');
+    } finally {
+      $('queryBtn').disabled = false;
+    }
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderPlans(from, to, list, elapsed, raw) {
+    // 最短里程（票价按两站间最短里程计）
+    const mileages = list.map((p) => parseFloat(p.mileage)).filter((n) => n > 0);
+    const minKm = mileages.length ? Math.min.apply(null, mileages) : null;
+    const calcFare = minKm != null ? fareByRule(minKm) : null;
+
+    $('resultHead').innerHTML =
+      '<b>' + escapeHtml(from) + '</b> <span style="color:var(--muted)">→</span> <b>' + escapeHtml(to) + '</b>' +
+      '<span style="color:var(--muted);font-size:0.8rem;margin-left:0.6rem;">接口耗时 ' + elapsed + 'ms</span>' +
+      (minKm != null ? '<div class="verify">两站间最短里程 <b>' + minKm + ' km</b>' +
+        (calcFare != null ? ' · 按官方分段规则验算 = <b>' + calcFare + ' 元</b>' : '') + '</div>' : '');
+
+    $('planList').innerHTML = list.map((p, i) => renderPlan(p, i, minKm, calcFare)).join('');
+    $('rawResponse').textContent = JSON.stringify(raw, null, 2);
+    $('resultPanel').classList.remove('hidden');
+  }
+
+  function renderPlan(p, idx, minKm, calcFare) {
+    const segs = Array.isArray(p.segmentBoList) ? p.segmentBoList : [];
+    const transfers = Math.max(0, segs.length - 1);
+    const passCount = segs.reduce((acc, s) => acc + (parseInt(s.stationNum, 10) || 0), 0);
+    const official = parseFloat(p.amount);
+    const consistent = calcFare != null && !isNaN(official) && Math.abs(official - calcFare) < 0.01;
+
+    let segHtml = '';
+    segs.forEach((s, si) => {
+      const lineName = LINE_BY_CODE[s.linecode] || s.linecode || '';
+      const color = state.colorByLine[lineName] || '#64748b';
+      const dirRaw = (DIR_BY_CODE[s.linecode] || {})[s.direction] || '';
+      const dirText = dirRaw ? '开往 ' + dirRaw.split('-')[0] + ' 方向' : '';
+      const pass = (s.passdepotname || '').trim().split(/\s+/).filter(Boolean);
+
+      // 换乘提示（官方逻辑：outDuration > 0 视为站内/出站换乘）
+      if (si > 0) {
+        const outDur = parseFloat(s.outDuration);
+        if (outDur > 0) {
+          const prevEnd = segs[si - 1].endname;
+          const virtual = prevEnd !== s.startname;
+          segHtml += '<div class="transfer' + (virtual ? ' virtual' : '') + '">' +
+            (virtual ? '出站换乘（虚拟换乘）' : '站内换乘') +
+            (s.outDuration ? ' · 约 ' + s.outDuration + ' 分钟' : '') + '</div>';
+        } else {
+          segHtml += '<div class="transfer">站内换乘</div>';
+        }
+      }
+
+      segHtml += '<div class="seg" style="border-left-color:' + escapeHtml(color) + '">' +
+        '<div class="seg-head">' +
+        '<span class="line-badge" style="background:' + escapeHtml(color) + '">' + escapeHtml(lineName) + '</span>' +
+        (dirText ? '<span class="dir">' + escapeHtml(dirText) + '</span>' : '') +
+        '<span class="dir">' + (parseInt(s.stationNum, 10) || 0) + ' 站 · ' + escapeHtml(s.duration || '-') + ' 分钟</span>' +
+        '</div>' +
+        '<div class="seg-route">' + escapeHtml(s.startname || '') +
+        '<span class="arrow">→</span>' + escapeHtml(s.endname || '') + '</div>' +
+        (pass.length ? '<div class="pass">途经：' + escapeHtml(pass.join(' · ')) + '</div>' : '') +
+        '</div>';
+    });
+
+    return '<div class="plan">' +
+      '<div class="plan-head">' +
+      '<span class="tag' + (idx === 0 ? '' : ' alt') + '">' + escapeHtml(p.typename || ('方案 ' + (idx + 1))) + '</span>' +
+      '<span class="price">' + escapeHtml(p.amount) + '<small>元</small></span>' +
+      (p.linedesc ? '<span class="dir">' + escapeHtml(p.linedesc) + '</span>' : '') +
+      '</div>' +
+      '<div class="meta">' +
+      '<div class="meta-cell"><div class="meta-label">耗时</div><div class="meta-value">' + escapeHtml(p.duration) + ' 分钟</div></div>' +
+      '<div class="meta-cell"><div class="meta-label">里程</div><div class="meta-value">' + escapeHtml(p.mileage) + ' km</div></div>' +
+      '<div class="meta-cell"><div class="meta-label">换乘</div><div class="meta-value">' + transfers + ' 次</div></div>' +
+      '<div class="meta-cell"><div class="meta-label">乘坐区间</div><div class="meta-value">' + passCount + ' 段</div></div>' +
+      '</div>' +
+      segHtml +
+      '<div class="verify">官方接口票价 <b>' + escapeHtml(p.amount) + ' 元</b>' +
+      (calcFare != null ? ' · 按规则验算 <b>' + calcFare + ' 元</b> ' +
+        (consistent ? '<span class="ok">✓ 一致</span>' : '<span class="bad">✗ 不一致（请以官方为准）</span>') : '') +
+      '</div>' +
+      '</div>';
+  }
+
+  /* ---------- 事件 ---------- */
+  ['start', 'end'].forEach((which) => {
+    $(which + 'Line').addEventListener('change', (e) => {
+      $(which + 'Search').value = '';
+      fillStationSelect(which, e.target.value, '');
+    });
+    $(which + 'Search').addEventListener('input', (e) => {
+      const kw = e.target.value;
+      if (kw.trim()) { $(which + 'Line').value = ''; }
+      fillStationSelect(which, $(which + 'Line').value, kw);
+    });
+    $(which + 'Station').addEventListener('change', () => {
+      if (state.ready && $('startStation').value && $('endStation').value) {
+        setStatus('idle', '已选择 ' + $('startStation').value + ' → ' + $('endStation').value + '，点「查询票价」');
+      }
+    });
+  });
+
+  $('queryBtn').addEventListener('click', query);
+  $('swapBtn').addEventListener('click', () => {
+    const a = $('startStation').value, b = $('endStation').value;
+    $('startStation').value = b; $('endStation').value = a;
+    if (state.ready && a && b) setStatus('idle', '已交换：' + b + ' → ' + a);
+  });
+  $('clearBtn').addEventListener('click', () => {
+    $('resultPanel').classList.add('hidden');
+    $('errorPanel').classList.add('hidden');
+    setStatus('idle', '已清空');
+  });
+
+  loadData();
+})();
+</script>
+</body>
+</html>
