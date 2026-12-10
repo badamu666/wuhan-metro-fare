@@ -5,8 +5,8 @@ name: Refresh metro snapshot
 
 on:
   schedule:
-    # 每周一 03:17 UTC（= 周一 11:17 北京时间）。避开整点，减少 Actions 排队延迟。
-    - cron: '17 3 * * 1'
+    # 每季度首日 03:17 UTC（= 1/4/7/10 月 1 日 11:17 北京时间）。避开整点，减少 Actions 排队延迟。
+    - cron: '17 3 1 1,4,7,10 *'
   workflow_dispatch:      # 也可以在 Actions 页面手动点 "Run workflow"
 
 permissions:
